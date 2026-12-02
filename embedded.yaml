@@ -1,0 +1,36 @@
+target: stm32l476rg            # Cortex-M4F, 1 MB flash, 128 KB RAM, max 80 MHz
+board: nucleo-l476rg           # Nucleo-64, MB1136
+sdk: embassy-stm32@0.6.0       # embassy-executor 0.10, embassy-time 0.5, defmt 1.2
+toolchain: thumbv7em-none-eabihf
+rtos: embassy                  # async cooperative executor, not a preemptive RTOS
+build_system: cargo
+language: rust
+clocks:
+  sysclk: msi_4mhz             # embassy default; 80 MHz via HSI16 PLL is in the project skill
+peripherals:
+  gpio:
+    - name: led_ld2
+      pin: PA5                 # also Arduino D13 / SPI1_SCK, conflicts with SPI1
+      mode: output
+    - name: button_b1
+      pin: PC13
+      mode: exti_input         # active low, external pull-up on board, EXTI15_10 IRQ
+  uart:
+    - name: stlink_vcp         # USB serial through ST-LINK (/dev/ttyACM0), not used yet
+      port: USART2
+      tx_pin: PA2
+      rx_pin: PA3
+      baud: 115200
+compliance: []
+debug:
+  interface: st-link-v2.1      # onboard, USB 0483:374b
+  transport: swd
+  tool: probe-rs               # probe-rs-tools 0.32
+  chip: STM32L476RGTx
+  flags: "--connect-under-reset"   # add --probe 0483:374b when several probes are connected
+  logging: defmt-rtt
+notes:
+  - Attaching to running firmware fails with SwdDpWait; use --connect-under-reset.
+  - With more than one debug probe connected, select the ST-LINK with --probe 0483:374b (or PROBE_RS_PROBE).
+  - Only one process can own the ST-LINK; "interface is busy" means another probe-rs is running.
+docs_dir: .
